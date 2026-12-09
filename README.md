@@ -54,7 +54,7 @@ A retail inventory application built with React, Express, Node.js, and MongoDB. 
    ```
 
    Production builds already use this API URL by default; the environment variable is useful if the backend URL changes.
-4. In the Render backend's environment settings, set `CLIENT_ORIGIN` to the exact Vercel site origin (for example, `https://your-project.vercel.app`), then restart/redeploy the backend. The backend must allow the deployed frontend origin for browser API requests.
+4. The backend allows the local client and `https://stockly-client-two.vercel.app` by default. For another frontend origin, add it to the Render `CLIENT_ORIGIN` environment variable (multiple origins can be comma-separated), then restart/redeploy the backend.
 
 ## Features
 

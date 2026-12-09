@@ -3,7 +3,13 @@ import axios from 'axios'
 const DEFAULT_API_BASE = import.meta.env.DEV
   ? 'http://localhost:3000/api'
   : 'https://stockly-i6hn.onrender.com/api'
-const BASE = (import.meta.env.VITE_API_URL || DEFAULT_API_BASE).replace(/\/+$/, '')
+const configuredApiBase = import.meta.env.VITE_API_URL
+const isLocalApiBase = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?:\/|$)/i.test(
+  configuredApiBase || ''
+)
+const API_BASE =
+  import.meta.env.PROD && isLocalApiBase ? DEFAULT_API_BASE : configuredApiBase || DEFAULT_API_BASE
+const BASE = API_BASE.replace(/\/+$/, '')
 const TIMEOUT_MS = 8000
 
 const http = axios.create({

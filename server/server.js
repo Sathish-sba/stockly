@@ -6,10 +6,15 @@ import productRouter from './routes/ProductRoute.js'
 
 const app = express()
 const PORT = Number(process.env.PORT) || 3000
+const clientOrigins = [
+  'http://localhost:5173',
+  'https://stockly-client-two.vercel.app',
+  ...(process.env.CLIENT_ORIGIN || '').split(',').map((origin) => origin.trim()).filter(Boolean),
+]
 
 await connectDB()
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }))
+app.use(cors({ origin: clientOrigins }))
 app.use(express.json({ limit: '100kb' }))
 
 app.get('/', (_req, res) => res.send('Inventory API is live'))
