@@ -11,11 +11,21 @@ const API_BASE =
   import.meta.env.PROD && isLocalApiBase ? DEFAULT_API_BASE : configuredApiBase || DEFAULT_API_BASE
 const BASE = API_BASE.replace(/\/+$/, '')
 const TIMEOUT_MS = 8000
+const ADMIN_TOKEN_KEY = 'stockly_admin_token'
 
 const http = axios.create({
   baseURL: BASE,
   timeout: TIMEOUT_MS,
 })
+
+http.interceptors.request.use((config) => {
+  const token = sessionStorage.getItem(ADMIN_TOKEN_KEY)
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
+
+export const getAdminToken = () => sessionStorage.getItem(ADMIN_TOKEN_KEY)
+export const clearAdminToken = () => sessionStorage.removeItem(ADMIN_TOKEN_KEY)
 
 export class ApiError extends Error {
   constructor(message, { status = 0, isNetwork = false } = {}) {
@@ -46,6 +56,10 @@ async function request(path, { method = 'GET', body } = {}) {
     }
 
     const { status, data } = err.response
+    if (status === 401 && path !== '/admin/login') {
+      clearAdminToken()
+      window.dispatchEvent(new Event('stockly:auth-expired'))
+    }
     const message =
       (typeof data === 'object' && (data?.message || data?.error)) ||
       `Request failed (${status})`
@@ -76,6 +90,12 @@ const toList = (payload) => {
 const toOne = (payload) => normalize(unwrap(payload, ['data', 'product']))
 
 const enc = encodeURIComponent
+
+export const loginAdmin = async (email, password) => {
+  const response = await request('/admin/login', { method: 'POST', body: { email, password } })
+  if (!response?.token) throw new ApiError('The server did not return an admin session')
+  sessionStorage.setItem(ADMIN_TOKEN_KEY, response.token)
+}
 
 export const getProducts = async () => toList(await request('/products'))
 
