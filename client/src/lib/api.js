@@ -1,5 +1,15 @@
-const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/+$/, '')
+import axios from 'axios'
+
+const DEFAULT_API_BASE = import.meta.env.DEV
+  ? 'http://localhost:3000/api'
+  : 'https://stockly-i6hn.onrender.com/api'
+const BASE = (import.meta.env.VITE_API_URL || DEFAULT_API_BASE).replace(/\/+$/, '')
 const TIMEOUT_MS = 8000
+
+const http = axios.create({
+  baseURL: BASE,
+  timeout: TIMEOUT_MS,
+})
 
 export class ApiError extends Error {
   constructor(message, { status = 0, isNetwork = false } = {}) {
@@ -11,47 +21,30 @@ export class ApiError extends Error {
 }
 
 async function request(path, { method = 'GET', body } = {}) {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
-
-  let res
   try {
-    res = await fetch(`${BASE}${path}`, {
+    const response = await http.request({
+      url: path,
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-      signal: controller.signal,
+      data: body,
     })
+    return response.data === '' ? null : response.data
   } catch (err) {
-    throw new ApiError(
-      err.name === 'AbortError' ? 'The server took too long to respond' : 'Cannot reach the server',
-      { isNetwork: true }
-    )
-  } finally {
-    clearTimeout(timer)
-  }
+    if (!axios.isAxiosError(err)) throw err
 
-  let text = ''
-  try {
-    text = await res.text()
-  } catch {
-    throw new ApiError('Connection lost while reading the response', { isNetwork: true })
-  }
-
-  let payload = null
-  if (text) {
-    try {
-      payload = JSON.parse(text)
-    } catch {
-      /* non-JSON body */
+    if (!err.response) {
+      const timedOut = err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT'
+      throw new ApiError(
+        timedOut ? 'The server took too long to respond' : 'Cannot reach the server',
+        { isNetwork: true }
+      )
     }
-  }
 
-  if (!res.ok) {
-    const message = payload?.message || payload?.error || `Request failed (${res.status})`
-    throw new ApiError(message, { status: res.status })
+    const { status, data } = err.response
+    const message =
+      (typeof data === 'object' && (data?.message || data?.error)) ||
+      `Request failed (${status})`
+    throw new ApiError(message, { status })
   }
-  return payload
 }
 
 // The backend may answer with a bare object/array or wrap it ({ data }, { products }, { product }).

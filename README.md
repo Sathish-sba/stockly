@@ -43,6 +43,19 @@ A retail inventory application built with React, Express, Node.js, and MongoDB. 
 
    Open the Vite URL (normally `http://localhost:5173`). To use a non-default API URL, set `VITE_API_URL`, for example `http://localhost:3000/api`.
 
+## Deploy the frontend to Vercel
+
+1. Import the repository into Vercel and set the project root to `client`.
+2. Use `npm run build` as the build command and `dist` as the output directory.
+3. Set the Vercel environment variable `VITE_API_URL` to:
+
+   ```text
+   https://stockly-i6hn.onrender.com/api
+   ```
+
+   Production builds already use this API URL by default; the environment variable is useful if the backend URL changes.
+4. In the Render backend's environment settings, set `CLIENT_ORIGIN` to the exact Vercel site origin (for example, `https://your-project.vercel.app`), then restart/redeploy the backend. The backend must allow the deployed frontend origin for browser API requests.
+
 ## Features
 
 - Create, view, update, and delete products with validated name, description, category, price, quantity, and optional image.

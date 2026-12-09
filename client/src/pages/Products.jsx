@@ -155,7 +155,7 @@ export default function Products() {
                 <div className="min-w-0 flex-1">
                   <Link
                     to={`/products/${p._id}`}
-                    className="break-words font-semibold text-slate-900 hover:text-indigo-600"
+                    className="wrap-break-word font-semibold text-slate-900 hover:text-indigo-600"
                   >
                     {p.name}
                   </Link>
